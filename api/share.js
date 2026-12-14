@@ -1,11 +1,16 @@
-// Vercel serverless function: fetches a public ChatGPT share link and returns clean messages.
 const UA = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
 
-function partsToText(content) {
-  if (!content) return "";
-  if (content.content_type === "code") return "```" + (content.language && content.language !== "unknown" ? content.language : "") + "\n" + (content.text || "") + "\n```";
-  if (Array.isArray(content.parts)) return content.parts.map(p => (typeof p === "string" ? p : "")).join("\n").trim();
-  return typeof content.text === "string" ? content.text.trim() : "";
+const clean = t => t
+  .replace(/\ue200[^\ue201]*\ue201/g, "")
+  .replace(/[\ue000-\uf8ff]/g, "")
+  .replace(/\n{3,}/g, "\n\n")
+  .trim();
+
+function textOf(msg) {
+  const c = msg.content;
+  if (!c || !["text", "multimodal_text"].includes(c.content_type)) return "";
+  if (!Array.isArray(c.parts)) return "";
+  return clean(c.parts.map(p => (typeof p === "string" ? p : "")).join("\n"));
 }
 
 module.exports = async (req, res) => {
@@ -17,14 +22,20 @@ module.exports = async (req, res) => {
     const r = await fetch(`https://chatgpt.com/backend-api/share/${m[1]}`, {
       headers: { "user-agent": UA, accept: "application/json", referer: `https://chatgpt.com/share/${m[1]}` },
     });
-    if (!r.ok) return res.status(502).json({ error: `ChatGPT replied with ${r.status}. The link may be private/deleted, or the request was blocked.` });
+    if (!r.ok) return res.status(502).json({ error: `ChatGPT replied with ${r.status}. The link may be private/deleted, or blocked.` });
     const data = await r.json();
     const map = data.mapping || {};
     const chain = [];
     for (let id = data.current_node; id; id = map[id] && map[id].parent) chain.push(map[id]);
     const messages = chain.reverse().map(n => n && n.message).filter(Boolean)
-      .filter(msg => ["user", "assistant"].includes(msg.author && msg.author.role) && !(msg.metadata && msg.metadata.is_visually_hidden_from_conversation))
-      .map(msg => ({ role: msg.author.role, text: partsToText(msg.content) }))
+      .filter(msg => {
+        const role = msg.author && msg.author.role;
+        if (!["user", "assistant"].includes(role)) return false;
+        if (msg.metadata && msg.metadata.is_visually_hidden_from_conversation) return false;
+        if (role === "assistant" && msg.recipient && msg.recipient !== "all") return false;
+        return true;
+      })
+      .map(msg => ({ role: msg.author.role, text: textOf(msg) }))
       .filter(x => x.text);
     res.status(200).json({ title: data.title || "ChatGPT Notes", messages });
   } catch (e) {
