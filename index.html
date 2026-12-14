@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes to PDF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lora:wght@400;600;700&family=Merriweather:wght@400;700&family=Poppins:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root{--ui-bg:#eef1f6;--ui-ink:#1b2333;--ui-mute:#667085;--ui-line:#d9dfea;--ui-accent:#2f4bd8;
+--bg:#fff;--fg:#1f2937;--accent:#2f4bd8;--codebg:#f3f5fa;--fs:12pt;--font:'Inter',sans-serif;--lh:1.65}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ui-bg);color:var(--ui-ink);font:15px/1.5 'Inter',sans-serif}
+header{padding:18px 20px 6px}
+header h1{margin:0;font-size:22px;letter-spacing:-.3px}
+header p{margin:4px 0 0;color:var(--ui-mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:18px;padding:14px 20px 40px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--ui-line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+label{font-weight:600;font-size:13px;display:block;margin-bottom:6px}
+input[type=text],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--ui-line);border-radius:10px;font:inherit;background:#fff;color:var(--ui-ink)}
+textarea{min-height:170px;resize:vertical;font-size:14px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.themes{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:42px;height:42px;border-radius:50%;border:2px solid var(--ui-line);cursor:pointer;padding:0;font-weight:700;font-size:15px}
+.sw.on{border-color:var(--ui-accent);box-shadow:0 0 0 3px #2f4bd833}
+.accents{display:flex;gap:10px}
+.ac{width:28px;height:28px;border-radius:8px;border:2px solid #fff;outline:1px solid var(--ui-line);cursor:pointer;padding:0}
+.ac.on{outline:2px solid var(--ui-ink)}
+input[type=range]{width:100%;accent-color:var(--ui-accent)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button.main{flex:1;background:var(--ui-accent);color:#fff;border:0;border-radius:11px;padding:13px 16px;font:600 15px 'Inter';cursor:pointer}
+button.alt{background:#fff;color:var(--ui-ink);border:1px solid var(--ui-line);border-radius:11px;padding:13px 14px;font:600 14px 'Inter';cursor:pointer}
+.hint{font-size:12.5px;color:var(--ui-mute);margin:0}
+.stage{overflow:auto;border-radius:14px;background:#d5dbe7;padding:16px}
+#doc{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:var(--fs);line-height:var(--lh);max-width:820px;margin:0 auto;padding:34px 38px;border-radius:6px;box-shadow:0 6px 24px #1b233322;min-height:300px;overflow-wrap:anywhere}
+#doc .cover{border-bottom:3px solid var(--accent);padding-bottom:12px;margin-bottom:22px}
+#doc .cover h1{margin:0;font-size:2em;line-height:1.2;color:var(--accent)}
+#doc .cover small{opacity:.65}
+#doc h1,#doc h2,#doc h3,#doc h4{line-height:1.3;margin:1.5em 0 .5em;break-after:avoid}
+#doc h1{font-size:1.7em}
+#doc h2{font-size:1.4em;border-left:5px solid var(--accent);padding-left:10px}
+#doc h3{font-size:1.15em;color:var(--accent)}
+#doc p{margin:.7em 0}
+#doc a{color:var(--accent)}
+#doc li{margin:.25em 0}
+#doc strong{color:var(--accent)}
+#doc code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:var(--codebg);padding:.1em .35em;border-radius:5px}
+#doc pre{background:var(--codebg);border:1px solid #8883;border-left:4px solid var(--accent);border-radius:8px;padding:12px 14px;overflow:auto;white-space:pre-wrap;break-inside:avoid}
+#doc pre code{background:none;padding:0;font-size:.85em}
+#doc blockquote{margin:1em 0;padding:.4em 1em;border-left:4px solid var(--accent);background:var(--codebg);border-radius:0 8px 8px 0}
+#doc table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.95em;break-inside:avoid}
+#doc th,#doc td{border:1px solid #8885;padding:7px 10px;text-align:left}
+#doc th{background:var(--accent);color:#fff}
+#doc hr{border:0;border-top:1px solid #8885;margin:1.6em 0}
+#doc .empty{opacity:.5;text-align:center;padding:60px 0}
+@media print{
+ html{background:var(--bg)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:var(--bg)}
+ header,.panel,.hide-print{display:none!important}
+ main{display:block;padding:0}
+ .stage{padding:0;background:none;overflow:visible}
+ #doc{max-width:none;padding:0;box-shadow:none;border-radius:0}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>Notes to PDF</h1>
+ <p>Paste your ChatGPT notes, pick a style, save a clean PDF.</p>
+</header>
+<main>
+ <section class="panel">
+  <div>
+   <label for="link">ChatGPT share link</label>
+   <div style="display:flex;gap:8px">
+    <input type="text" id="link" placeholder="https://chatgpt.com/share/...">
+    <button class="alt" id="fetch" style="padding:10px 14px">Fetch</button>
+   </div>
+   <label class="chk" style="margin-top:8px"><input type="checkbox" id="inclQ" checked> Include my questions</label>
+   <p class="hint" id="status">Paste a share link and tap Fetch. Or paste notes manually below.</p>
+  </div>
+  <div>
+   <label for="title">Title</label>
+   <input type="text" id="title" value="Python Unit 3 Notes">
+  </div>
+  <div>
+   <label for="src">Paste chat or notes</label>
+   <textarea id="src" placeholder="Copy the answer from ChatGPT (use its Copy button) and paste it here."></textarea>
+   <p class="hint">Tip: in ChatGPT tap the copy icon under an answer. Headings, tables and code keep their formatting.</p>
+  </div>
+  <div>
+   <label>Page colour</label>
+   <div class="themes" id="themes"></div>
+  </div>
+  <div>
+   <label>Accent colour</label>
+   <div class="accents" id="accents"></div>
+  </div>
+  <div class="row">
+   <div><label for="font">Font</label>
+    <select id="font">
+     <option value="'Inter',sans-serif">Inter</option>
+     <option value="'Poppins',sans-serif">Poppins</option>
+     <option value="'Lora',serif">Lora</option>
+     <option value="'Merriweather',serif">Merriweather</option>
+     <option value="'Source Serif 4',serif">Source Serif</option>
+    </select></div>
+   <div><label for="paper">Paper</label>
+    <select id="paper"><option>A4</option><option>A3</option><option>A5</option><option>Letter</option></select></div>
+  </div>
+  <div>
+   <label>Font size: <span id="fsv">12</span> pt</label>
+   <input type="range" id="fs" min="9" max="18" step="0.5" value="12">
+  </div>
+  <div>
+   <label>Line spacing: <span id="lhv">1.65</span></label>
+   <input type="range" id="lh" min="1.2" max="2.1" step="0.05" value="1.65">
+  </div>
+  <div class="row">
+   <div><label for="margin">Margins (mm)</label>
+    <select id="margin"><option value="10">Narrow (10)</option><option value="15" selected>Default (15)</option><option value="22">Wide (22)</option></select></div>
+   <div><label for="pn">Page numbers</label>
+    <select id="pn"><option value="right">Right</option><option value="center">Center</option><option value="left">Left</option><option value="off">Off</option></select></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="cover" checked> Show title header</label>
+  <div class="btns">
+   <button class="main" id="save">Save as PDF</button>
+   <button class="alt" id="sample">Sample</button>
+   <button class="alt" id="clear">Clear</button>
+  </div>
+  <p class="hint">In the print window choose <b>Save as PDF</b> and turn on <b>Background graphics</b> if it is offered.</p>
+ </section>
+ <section class="stage"><article id="doc"></article></section>
+</main>
+<style id="pagecss"></style>
+<script>
+const $=id=>document.getElementById(id);
+const themes=[["#ffffff","#1f2937","#f3f5fa","White"],["#faf6ea","#3a3226","#f1ead6","Paper"],["#eaf2fb","#1c2a3a","#dbe8f6","Sky"],["#e9f5ee","#1d3328","#d8ecde","Mint"],["#16181d","#e6e8ee","#22262e","Dark"]];
+const accents=["#2f4bd8","#0f8b8d","#c2410c","#7c3aed","#be185d"];
+let th=0,ac=0;
+const root=document.documentElement.style;
+themes.forEach((t,i)=>{const b=document.createElement('button');b.className='sw'+(i?'':' on');b.style.background=t[0];b.style.color=t[1];b.textContent='A';b.title=t[3];b.onclick=()=>{th=i;document.querySelectorAll('.sw').forEach((x,j)=>x.classList.toggle('on',j==i));apply()};$('themes').appendChild(b)});
+accents.forEach((c,i)=>{const b=document.createElement('button');b.className='ac'+(i?'':' on');b.style.background=c;b.onclick=()=>{ac=i;document.querySelectorAll('.ac').forEach((x,j)=>x.classList.toggle('on',j==i));apply()};$('accents').appendChild(b)});
+function apply(){
+ const t=themes[th];
+ root.setProperty('--bg',t[0]);root.setProperty('--fg',t[1]);root.setProperty('--codebg',t[2]);
+ root.setProperty('--accent',th==4&&ac==0?'#7ea0ff':accents[ac]);
+ root.setProperty('--font',$('font').value);
+ root.setProperty('--fs',$('fs').value+'pt');root.setProperty('--lh',$('lh').value);
+ $('fsv').textContent=$('fs').value;$('lhv').textContent=$('lh').value;
+ const pn=$('pn').value,m=$('margin').value;
+ let css=`@page{size:${$('paper').value};margin:${m}mm`;
+ css+=pn=='off'?'}':`;@bottom-${pn}{content:counter(page);font:10pt Inter,sans-serif;color:#888}}`;
+ $('pagecss').textContent=css;
+ render();
+}
+function render(){
+ const raw=$('src').value.trim(),title=$('title').value.trim();
+ let html='';
+ if($('cover').checked&&title)html+=`<div class="cover"><h1></h1><small>${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}</small></div>`;
+ html+=raw?DOMPurify.sanitize(marked.parse(raw)):'<div class="empty">Your formatted notes will appear here.</div>';
+ $('doc').innerHTML=html;
+ const h=$('doc').querySelector('.cover h1');if(h)h.textContent=title;
+ document.title=title||'Notes';
+}
+['title','src','font','paper','fs','lh','margin','pn','cover'].forEach(id=>$(id).addEventListener('input',apply));
+$('save').onclick=()=>{if(!$('src').value.trim()){alert('Paste some notes first.');return}window.print()};
+$('clear').onclick=()=>{$('src').value='';apply()};
+$('sample').onclick=()=>{$('src').value=`## Strings in Python
+
+A **string** is an immutable sequence of characters.
+
+### Slicing
+
+\`\`\`python
+s = "Python"
+print(s[0:3])   # Pyt
+print(s[::-1])  # nohtyP
+\`\`\`
+
+| Method | Purpose |
+|---|---|
+| \`lower()\` | converts to lowercase |
+| \`strip()\` | removes spaces at both ends |
+
+> Remember: strings cannot be changed after creation.
+
+- Lists are mutable
+- Tuples are immutable`;apply()};
+const ENDPOINT='/api/share';
+async function fetchChat(){
+ const url=$('link').value.trim(),st=$('status');
+ if(!url){st.textContent='Paste a share link first.';return}
+ st.textContent='Opening chat...';$('fetch').disabled=true;
+ try{
+  const r=await fetch(ENDPOINT+'?url='+encodeURIComponent(url));
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Failed');
+  if(!d.messages.length)throw new Error('No messages found in this chat.');
+  $('title').value=d.title;
+  $('src').value=d.messages.map(m=>m.role==='user'?($('inclQ').checked?'## '+m.text.split('\n')[0].slice(0,140)+(m.text.includes('\n')?'\n\n'+m.text.split('\n').slice(1).join('\n'):''):''):m.text).filter(Boolean).join('\n\n---\n\n');
+  st.textContent='Done: '+d.messages.length+' messages loaded.';apply();
+ }catch(e){st.textContent='Error: '+e.message+' (Link fetch works only on the deployed Vercel site. You can still paste notes below.)'}
+ $('fetch').disabled=false;
+}
+$('fetch').onclick=fetchChat;
+$('link').addEventListener('keydown',e=>{if(e.key==='Enter')fetchChat()});
+$('link').addEventListener('paste',()=>setTimeout(fetchChat,50));
+apply();
+</script>
+</body>
+</html>
